@@ -1370,7 +1370,7 @@ document.querySelectorAll(".stockgrid img").forEach(img => {
 });
 
 // ----- Builder: rotatable 3D jug (Three.js). If it can't load, the flat drawing above is used. -----
-const THREE_URL = "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js";
+const THREE_URL = "./three.module.min.js";   // Three.js 0.160.0, stored in this project: keep that file
 const SIZES_3D = {"12 oz Regular Can":[1,2], "12 oz Slim Can":[.78,2.3], "16 oz Tall Can":[1,2.65], kids:[.8,1.45]};   // radius, height
 let view3d = null, started3d = false;
 function load3d(){
