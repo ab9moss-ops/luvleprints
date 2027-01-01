@@ -209,6 +209,7 @@ footer .policy a{color:var(--deep);font-weight:700;margin:0 8px}
     <a href="#balloons">Balloons</a>
     <a href="#shop">Cups</a>
     <a href="#custom">Custom</a>
+    <a href="#business">Business</a>
     <a href="#things">Requests</a>
     <button class="bagbtn" id="openBag" type="button">🛍️ Bag (<span id="count">0</span>)</button>
   </nav>
@@ -380,6 +381,40 @@ footer .policy a{color:var(--deep);font-weight:700;margin:0 8px}
     </div>
 </section>
 
+<section id="business">
+  <h2>Custom Business Cups</h2>
+  <p class="sub">Your business name on the front and 1 free charm with every cup. The more you order, the less each cup costs.</p>
+  <div class="builder">
+    <div class="preview">
+      <div id="zPreview"></div>
+      <p><b>Custom Business Cup</b></p>
+      <p class="price" id="zPrice" aria-live="polite"></p>
+      <p id="zEach"></p>
+    </div>
+    <form class="fields" id="bizForm">
+      <label class="full">Business name (raised on the front)<input name="bizName" maxlength="24" placeholder="e.g. Bella's Hair Studio"></label>
+      <label>How many cups? (max 10)<select name="qty"></select></label>
+      <label>Can size<select name="size"></select></label>
+      <label class="full">Material<select name="material"></select></label>
+      <fieldset class="mode full"><legend>Colors</legend>
+        <label><input type="radio" name="tone" value="solid"><span>1-Color Solid</span></label>
+        <label><input type="radio" name="tone" value="two" checked><span>2-Color (main cup color + accent/name color)</span></label>
+      </fieldset>
+      <div class="full" id="zBase"></div>
+      <div class="full" id="zAccent"></div>
+      <label class="full">Your FREE charm (1 per cup)<input name="freeCharm" maxlength="60" placeholder="e.g. clippers, scissors, logo icon"></label>
+      <label>Extra charms per cup<select name="extraCharms"></select></label>
+      <label>Custom face/logo charms per cup<select name="customCharms"></select></label>
+      <label class="full" id="zExtra">Describe your extra charms<input name="extraNote" maxlength="100" placeholder="e.g. comb and hair dryer"></label>
+      <label class="full" id="zCustom">Describe your face/logo charms<input name="customNote" maxlength="100" placeholder="e.g. our round logo"></label>
+      <p class="tip full" id="zPhoto">After you order, email your photo or logo to <a href="mailto:luvleprints@gmail.com">luvleprints@gmail.com</a> with your name.</p>
+      <p class="tip full">Heat-Safe PETG covers the cup and name. Charms are PLA and are not heat-safe, so keep them out of hot cars.</p>
+      <div class="full" id="zSummary"></div>
+      <button class="gold full" type="submit">Add to Bag 🛍️</button>
+    </form>
+  </div>
+</section>
+
 <section id="things">
   <h2>Custom Things &amp; Special Requests</h2>
   <p class="sub">Desk signs, keychains, badge reels, organizers or your own 3D print idea. Most custom pieces run $15.00–$35.00+, or ask us for a custom quote.</p>
@@ -525,8 +560,11 @@ const SPECIAL = {
   party4:{name:"4-Pack Party Crew Koozie Bundle", price:68, petg:6},
   balloon3:{name:"Set of 3 Mini Silk Birthday Balloons", price:12},
   balloon5:{name:"5 Silk Balloons + Age/Number Topper", price:16},
-  custom:{name:"Custom Request Deposit", price:15, petg:2}
+  custom:{name:"Custom Request Deposit", price:15, petg:2},
+  business:{name:"Custom Business Cup", petg:2}
 };
+// Custom Business Cups: price per cup for an order of 1, 2, 3 ... 10 cups
+const BUSINESS = {prices:[16,15.5,15,14.5,14,13.75,13.5,13.25,13,12.5], petg:2, extraCharm:2, customCharm:5, maxCharms:5};
 const BLUSH = "Blush / Silk Pink", COPPER = "Copper / Orange Silk";
 // Silk colors for balloons: name, shade, in stock
 const SILK_LIST = [["Silk Pink","#ee6fa8",true],[COPPER,"#d9783a",true],["Silk Gold","#d4a62a",false],["Silk Silver","#aeb6c2",false],["Silk Rose Gold","#c67f74",false]];
@@ -643,7 +681,9 @@ function split(value, material){ const p = String(value || "").split("|"); retur
 function isKoozie(o){ return o.product === "koozie"; }
 function isParty(o){ return o.product === "party1" || o.product === "party4"; }
 function isBalloon(o){ return o.product === "balloon3" || o.product === "balloon5"; }
-function canPetg(o){ return isKoozie(o) || isParty(o) || o.product === "hook" || o.product === "custom"; }
+function canPetg(o){ return isKoozie(o) || isParty(o) || o.product === "hook" || o.product === "custom" || isBusiness(o); }
+function isBusiness(o){ return o.product === "business"; }
+function maxQty(o){ return isBusiness(o) ? BUSINESS.prices.length : 99; }
 function clean(o){
   const c = {product:"koozie", style:"", premade:"", size:SIZES[0], base:BLUSH, accent:"None", theme:"None",
              charm1:"None", charm2:"None", topper:"None", text:"", request:"", material:"PLA", glow:"", glowPart:"", shot:"", balloon:"", silk:"", number:"", colors:[], ...o};
@@ -712,6 +752,11 @@ function clean(o){
     c.kind = CUSTOM_KINDS.includes(c.kind) ? c.kind : CUSTOM_KINDS[0];
     c.idea = String(c.idea || "").trim().slice(0,200);
   }
+  if (isBusiness(c)) {
+    const words = (v,n) => String(v || "").replace(/\s+/g," ").trim().slice(0,n), count = v => Math.min(BUSINESS.maxCharms, Math.max(0, parseInt(v) || 0));
+    Object.assign(c, {text:"", glow:"", size:SIZES.includes(c.size) ? c.size : SIZES[0], bizName:words(c.bizName,24), freeCharm:words(c.freeCharm,60), extraCharms:count(c.extraCharms), customCharms:count(c.customCharms)});
+    c.extraNote = c.extraCharms ? words(c.extraNote,100) : ""; c.customNote = c.customCharms ? words(c.customNote,100) : "";
+  }
   c.glowPart = !c.glow ? "" : glowParts(c).some(p => p[0] === c.glowPart) ? c.glowPart : "band";
   // Accessory material only applies when there is one; a glowing part is always glow PLA
   c.charmMat = isKoozie(c) && charmList(c).length && c.glowPart !== "charm" ? accessory(c.charmMat) : "";
@@ -739,7 +784,9 @@ function tierOf(o){
   if (o.theme !== "None") return o.topper !== "None" && charmList(o).length ? "bundle" : "themed";
   return (o.accent !== "None" && o.accent !== o.base) || o.text ? "twoTone" : "basic";
 }
-function priceOf(o){
+// qty only changes the price of business cups, which have bulk pricing
+function priceOf(o, qty = 1){
+  if (isBusiness(o)) return BUSINESS.prices[Math.min(maxQty(o), Math.max(1, qty)) - 1] + (o.material === "PETG" ? BUSINESS.petg : 0) + o.extraCharms * BUSINESS.extraCharm + o.customCharms * BUSINESS.customCharm;
   return basePrice(o) + (o.glow ? GLOW_UPGRADE : 0);
 }
 function basePrice(o){
@@ -788,6 +835,11 @@ function groupsOf(o){
     g.push(["Accent", o.accent === "None" ? "None" : spool(o.accentMat, o.accent)]);
   }
   if (o.size) g.push(["Size", o.size]);
+  if (isBusiness(o)) {
+    g.push(["Business name", o.bizName], ["Free charm", o.freeCharm + " (1 per cup)"]);
+    if (o.extraCharms) g.push(["Extra charms", `${o.extraCharms} per cup: ${o.extraNote}`]);
+    if (o.customCharms) g.push(["Custom face/logo charms", `${o.customCharms} per cup: ${o.customNote}`]);
+  }
   const design = [o.theme !== "None" && "Theme "+o.theme, o.request && "Request: "+o.request].filter(Boolean).join(", ");
   if (design) g.push(["Design", design]);
   const made = (part, v) => o.glowPart === part ? "Glow PLA - "+o.glow : v.startsWith("PETG|") ? "PETG - "+split(v).name : "PLA";
@@ -1050,13 +1102,18 @@ function controls(box, preset, keys, onChange){
   return read;
 }
 // Returns false (and explains why) if something required is missing
-function tryAdd(o){
-  const missing = o.product === "custom" && !o.idea ? "Please describe what you would like us to make." :
+function tryAdd(o, qty = 1){
+  const missing = isBusiness(o) && !o.bizName ? "Please enter your business name." :
+                  isBusiness(o) && !o.freeCharm ? "Please describe your free charm, like scissors or clippers." :
+                  isBusiness(o) && o.accent === o.base ? "Please pick two different colors, or choose 1-Color Solid." :
+                  isBusiness(o) && o.extraCharms && !o.extraNote ? "Please describe your extra charms." :
+                  isBusiness(o) && o.customCharms && !o.customNote ? "Please describe your custom face or logo charms." :
+                  o.product === "custom" && !o.idea ? "Please describe what you would like us to make." :
                   isKoozie(o) && isCustomTheme(o.theme) && !o.request ? "Please tell us the colors and style you want." :
                   o.product === "balloon5" && !o.number ? "Please enter the age or number for your topper." :
                   o.product === "party4" && !o.text ? "Please enter your party text, like Girls' Night." : "";
   if (missing) { alert(missing); return false; }
-  addToBag(o); return true;
+  return addToBag(o, qty);
 }
 
 // Adds price, choices and buttons under a card or inside the pop-up
@@ -1194,7 +1251,7 @@ $("thingEmail").onclick = () => {
 };
 
 // ----- Filter tabs -----
-const TABS = [["all","All"],["premade","Pre-Made"],["themed","Theme Cups"],["custom","Custom Cups"],["party","Party"],["balloons","Balloons"],["things","Goodies & Requests"]];
+const TABS = [["all","All"],["premade","Pre-Made"],["themed","Theme Cups"],["custom","Custom Cups"],["business","Business Cups"],["party","Party"],["balloons","Balloons"],["things","Goodies & Requests"]];
 function tagCards(){
   const tag = (selector, tags) => document.querySelectorAll(selector).forEach(el => el.dataset.tags = tags);
   tag("#premade .card","premade"); tag("#premade .card[data-theme]","premade themed");
@@ -1210,6 +1267,7 @@ function showTab(tab){
     g.hidden = sub.hidden = sub.previousElementSibling.hidden = empty;
   });
   $("custom").hidden = tab !== "all" && tab !== "custom";
+  $("business").hidden = tab !== "all" && tab !== "business";
   document.querySelectorAll("#shop h2.more").forEach(h => h.hidden = !$("moreGrid").querySelector(".card:not([hidden])"));
   const cups = Boolean($("grid").querySelector(".card:not([hidden])"));
   $("grid").hidden = !cups;
@@ -1335,7 +1393,7 @@ function jugSvg(o, w, h){
     ${charmList(o).map((c,i) => `<circle cx="${bx + i*18}" cy="${end}" r="9" fill="${glow("charm") || own(o.charmMat)}" ${edge}/>`).join("")}
     ${o.shot ? `<path d="M${bx-22} ${end+8}h22l-4 24h-14z" fill="#fff" stroke="#b8356e" stroke-width="2"/>` : ""}
     ${o.balloon ? balloonShape(cx-half-30, top+40, 14, SILKS[o.balloon]) : ""}
-    <text x="${cx}" y="${top + h*.24}" text-anchor="middle" font-size="13" font-weight="700" ${o.text.length > 8 ? `textLength="${w*.8}" lengthAdjust="spacingAndGlyphs"` : ""} fill="${glow("name") || (dark(body) ? "#fff" : "#46263a")}">${esc(o.text)}</text></svg>`;
+    <text x="${cx}" y="${top + h*.24}" text-anchor="middle" font-size="${o.text.length > 14 ? 10 : 13}" font-weight="700" ${o.text.length > 8 ? `textLength="${w*.8}" lengthAdjust="spacingAndGlyphs"` : ""} ${o.nameHex ? 'stroke="#46263a" stroke-opacity=".6" stroke-width="2" paint-order="stroke"' : ""} fill="${o.nameHex || glow("name") || (dark(body) ? "#fff" : "#46263a")}">${esc(o.text)}</text></svg>`;
 }
 // Glides from the old size to the new one
 function showJug(o){
@@ -1580,6 +1638,43 @@ function makeJugView(T){
   return {show(o){ wanted = o; dirty = true; }};
 }
 
+// ----- Custom Business Cups -----
+const Z = $("bizForm").elements;
+BUSINESS.prices.forEach((p,n) => Z.qty.add(new Option(`${n+1} ${n ? "cups" : "cup"} (${money(p)}${n ? " each" : ""})`, n+1)));
+fill(Z.size, SIZES);
+Z.material.add(new Option("Standard PLA (Included)","PLA"));
+Z.material.add(new Option(`Heat-Safe PETG (+${money(BUSINESS.petg)} per cup)`,"PETG"));
+[["extraCharms",BUSINESS.extraCharm],["customCharms",BUSINESS.customCharm]].forEach(([k,each]) => {
+  for (let n = 0; n <= BUSINESS.maxCharms; n++) Z[k].add(new Option(n ? `${n} (+${money(n*each)} per cup)` : "None", n));
+});
+function bizCup(){
+  const o = {...Object.fromEntries(new FormData($("bizForm"))), product:"business"};
+  if (o.tone === "solid") o.accent = "None";
+  delete o.tone; delete o.qty;
+  return clean(o);
+}
+function bizPickers(o){
+  swatches($("zBase"), "Main cup color", "base", swatchList("base", o), chosen(o, "base"));
+  const accent = o.accent !== "None" ? chosen(o, "accent") : o.material + "|" + (o.base === "White" ? "Red" : "White");
+  swatches($("zAccent"), "Accent / name color", "accent", swatchList("accent", o).filter(c => c[0] !== "None"), accent);
+}
+function renderBiz(){
+  const o = bizCup(), qty = Number(Z.qty.value), each = priceOf(o, qty);
+  $("zAccent").hidden = o.accent === "None";
+  $("zExtra").hidden = !o.extraCharms; $("zCustom").hidden = $("zPhoto").hidden = !o.customCharms;
+  $("zPreview").innerHTML = jugSvg({...o, product:"koozie", charm1:"Heart", text:o.bizName || "Your Name", nameHex:o.accent !== "None" && HEX[o.accent]}, ...JUG_SIZES[o.size]).replaceAll("jugMatte","zMatte").replaceAll("jugSilk","zSilk");
+  $("zPrice").textContent = `Total: ${money(each * qty)}`;
+  $("zEach").textContent = `${money(each)} per cup × ${qty}, plus shipping`;
+  const line = (label,n) => `<div class="row"><span>${label}</span><span>${money(n)}</span></div>`;
+  $("zSummary").innerHTML = line(`Cup with name and free charm${qty > 1 ? " (bulk price)" : ""}`, BUSINESS.prices[qty-1]) + (o.material === "PETG" ? line("Heat-Safe PETG", BUSINESS.petg) : "") +
+    (o.extraCharms ? line(`Extra charms × ${o.extraCharms}`, o.extraCharms * BUSINESS.extraCharm) : "") + (o.customCharms ? line(`Face/logo charms × ${o.customCharms}`, o.customCharms * BUSINESS.customCharm) : "") +
+    line("<b>Price per cup</b>", each) + `<div class="row total"><span>${qty} ${qty > 1 ? "cups" : "cup"}</span><span>${money(each * qty)}</span></div>`;
+}
+$("bizForm").oninput = renderBiz;
+$("bizForm").onchange = e => { if (e.target.name === "material") bizPickers(bizCup()); renderBiz(); };
+$("bizForm").onsubmit = e => { e.preventDefault(); tryAdd(bizCup(), Number(Z.qty.value)); };
+bizPickers(clean({product:"business", accent:"White"})); renderBiz();
+
 // ----- Cart -----
 let cart = load(), checkingOut = false, confirmed = false, toastTimer, code = "";
 try { const saved = localStorage.getItem(KEY + "_code"); if (CODES[saved]) code = saved; } catch(e) {}
@@ -1589,22 +1684,25 @@ function load(){
     const sameColors = (a,b) => ["base","accent","baseMat","accentMat","mode","silk","balloon","colors","colorMats","material","glow","glowPart","charmMat","topperMat"].every(k => String(a[k] || "") === String(b[k] || ""));
     return JSON.parse(localStorage.getItem(KEY)).filter(i => !SOON_SETS.includes(i.options.premade)).filter(i => sameColors(i.options, clean(i.options))).map(i => {
       const o = clean(i.options);
-      return {options:o, price:priceOf(o), qty:Math.min(99, Math.max(1, parseInt(i.qty) || 1))};
+      const qty = Math.min(maxQty(o), Math.max(1, parseInt(i.qty) || 1));
+      return {options:o, price:priceOf(o, qty), qty};
     });
   } catch(e) { return []; }
 }
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(cart)); } catch(e) {} }
 
-function addToBag(options){
+function addToBag(options, qty = 1){
   const o = clean(options), same = cart.find(i => JSON.stringify(i.options) === JSON.stringify(o));
-  if (same) same.qty = Math.min(99, same.qty + 1);
-  else cart.push({options:o, price:priceOf(o), qty:1});
+  if (same && same.qty + qty > maxQty(o)) { alert(`You can order up to ${maxQty(o)} of these. Your bag already has ${same.qty}.`); return false; }
+  if (same) { same.qty += qty; same.price = priceOf(o, same.qty); }
+  else cart.push({options:o, price:priceOf(o, qty), qty});
   save(); render();
   $("toast").className = "";
   $("toast").textContent = titleOf(o) + " added to your bag 🛍️";
   $("toast").hidden = false;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => $("toast").hidden = true, 2200);
+  return true;
 }
 
 function totals(){
@@ -1655,8 +1753,9 @@ $("items").onclick = e => {
   const {n,a} = e.target.dataset;
   if (!a) return;
   const i = cart[n];
-  if (a === "more") i.qty = Math.min(99, i.qty + 1);
+  if (a === "more") i.qty = Math.min(maxQty(i.options), i.qty + 1);
   if (a === "less") i.qty = Math.max(1, i.qty - 1);
+  i.price = priceOf(i.options, i.qty);   // bulk price follows the quantity
   if (a === "remove") cart.splice(n,1);
   save(); render();
 };
